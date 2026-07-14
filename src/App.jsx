@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { RINGS, HUB_R, LOCK_LIFE, MATCH_CATS, CAT_LABEL, V1_POOL_START, roundTime } from './game/constants.js';
+import { RINGS, NAV_TAP_R, STREAK_LOCK_R, LOCK_LIFE, CAT_LABEL, V1_POOL_START, roundTime } from './game/constants.js';
 import { makeBoard, randomTile } from './game/tiles.js';
 import {
   evaluate,
@@ -308,14 +308,14 @@ export default function App() {
   const onDown = (pt) => {
     if (phase !== 'playing') return;
     if (variant === 1) {
-      if (pt.r < HUB_R) {
+      if (pt.r < NAV_TAP_R) {
         dragRef.current = { kind: 'streak', locked: false };
       } else {
         dragRef.current = null;
         showFlash('Börja i mitten', 'bad');
       }
     } else {
-      if (pt.r < HUB_R) {
+      if (pt.r < NAV_TAP_R) {
         dragRef.current = { kind: 'nav' };
       } else {
         const ring = ringAtRadius(pt.r);
@@ -328,7 +328,7 @@ export default function App() {
     const d = dragRef.current;
     if (!d || phase !== 'playing') return;
     if (variant === 1) {
-      if (d.kind === 'streak' && !d.locked && pt.r >= HUB_R) {
+      if (d.kind === 'streak' && !d.locked && pt.r >= STREAK_LOCK_R) {
         d.locked = true;
         evalV1(pt.angle);
       }
@@ -346,7 +346,7 @@ export default function App() {
     const d = dragRef.current;
     dragRef.current = null;
     if (!d || phase !== 'playing') return;
-    if (variant === 2 && d.kind === 'nav' && pt.r < HUB_R) {
+    if (variant === 2 && d.kind === 'nav' && pt.r < NAV_TAP_R) {
       lockIn();
     }
     // v2 spin-släpp utvärderar inte (spec §5.3); v1 släpp i nav = avbrutet.

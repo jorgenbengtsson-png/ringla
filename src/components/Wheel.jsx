@@ -1,6 +1,6 @@
 // Ringla – SVG-hjulet: segment, symboler, linje, blink, streck + pekhantering
 import { useRef, useEffect, useCallback } from 'react';
-import { RINGS, HUB_R, VIEWBOX, BG_COLORS } from '../game/constants.js';
+import { RINGS, HUB_VIS_R, VIEWBOX, BG_COLORS } from '../game/constants.js';
 import { segPath, polar, segCenter, clientToView, radiusOf, angleOf } from '../game/geometry.js';
 import Symbol, { PatternDefs } from './Symbol.jsx';
 
@@ -42,9 +42,16 @@ export default function Wheel({
     return { x, y, r: radiusOf(x, y), angle: angleOf(x, y) };
   }, []);
 
+  // Pekhanterare OCH pointer-capture ligger på samma element (wrap-div:en).
+  // Annars slutar pointermove nå hanteraren efter setPointerCapture, vilket
+  // gör att t.ex. ringvridningen bara flyttar sig ett steg i taget.
   const handleDown = useCallback(
     (e) => {
-      wrapRef.current?.setPointerCapture?.(e.pointerId);
+      try {
+        wrapRef.current?.setPointerCapture?.(e.pointerId);
+      } catch {
+        /* pointer kan sakna aktiv capture – ignorera */
+      }
       onPointerDown?.(toPt(e));
     },
     [onPointerDown, toPt],
@@ -53,20 +60,25 @@ export default function Wheel({
   const handleUp = useCallback(
     (e) => {
       onPointerUp?.(toPt(e));
-      wrapRef.current?.releasePointerCapture?.(e.pointerId);
+      try {
+        wrapRef.current?.releasePointerCapture?.(e.pointerId);
+      } catch {
+        /* redan släppt – ignorera */
+      }
     },
     [onPointerUp, toPt],
   );
 
   return (
-    <div className={`wheel-wrap${dimmed ? ' idle' : ''}`} ref={wrapRef}>
-      <svg
-        viewBox={VIEWBOX}
-        onPointerDown={handleDown}
-        onPointerMove={handleMove}
-        onPointerUp={handleUp}
-        onPointerCancel={handleUp}
-      >
+    <div
+      className={`wheel-wrap${dimmed ? ' idle' : ''}`}
+      ref={wrapRef}
+      onPointerDown={handleDown}
+      onPointerMove={handleMove}
+      onPointerUp={handleUp}
+      onPointerCancel={handleUp}
+    >
+      <svg viewBox={VIEWBOX}>
         <PatternDefs />
 
         {RINGS.map((ring, ri) => {
@@ -120,7 +132,7 @@ export default function Wheel({
         {showLine && (
           <line
             x1="0"
-            y1={-HUB_R}
+            y1={-HUB_VIS_R}
             x2="0"
             y2={-RINGS[RINGS.length - 1].rOuter}
             stroke="#fff"
@@ -135,7 +147,7 @@ export default function Wheel({
         {streak != null &&
           (() => {
             const [x2, y2] = polar(RINGS[RINGS.length - 1].rOuter, streak);
-            const [x1, y1] = polar(HUB_R, streak);
+            const [x1, y1] = polar(HUB_VIS_R, streak);
             return (
               <line
                 x1={x1}
@@ -151,7 +163,7 @@ export default function Wheel({
           })()}
       </svg>
 
-      {/* Nav (HTML-overlay, pointer-events av → pekning går till SVG) */}
+      {/* Nav (HTML-overlay, pointer-events av → pekning når wrap-div:en) */}
       <div className={`hub ${hubClass}`}>{hubContent}</div>
 
       {flash && (

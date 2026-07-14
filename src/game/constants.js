@@ -1,7 +1,16 @@
 // Ringla – speldefinitioner (spec §2, §3, §5, §10)
 
 // ---- Geometri: navet + tre ringar ----
-export const HUB_R = 44;
+export const HUB_R = 44; // spec-nav (behålls för geometri-referens)
+export const HUB_VIS_R = 60; // navets synliga radie (linje/streck utgår härifrån)
+
+// Touch-tuning (viewBox-enheter):
+// NAV_TAP_R  – generös träffzon för LÅS IN (v2) och för att starta streck (v1).
+//              Större än den synliga navcirkeln så kanttryck registreras.
+// STREAK_LOCK_R – i v1 låses riktningen först när fingret dragits ut hit,
+//              vilket ger gott om utrymme att sikta innan draget utvärderas.
+export const NAV_TAP_R = 66;
+export const STREAK_LOCK_R = 100;
 
 // Ringarna, ordnade inre → yttre. rot = grader/sekund i variant 1.
 export const RINGS = [
